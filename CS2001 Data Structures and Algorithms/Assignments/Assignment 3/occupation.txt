@@ -1,0 +1,7 @@
+T 10 Izuhara
+T 20 Toyotama
+S 10 101 Azamo_Bay
+S 20 201 Kushi_Temple
+C 10 101 1001 40 Commander_Akio
+C 10 101 1002 60 Commander_Ren
+C 20 201 2001 75 Commander_Kenji

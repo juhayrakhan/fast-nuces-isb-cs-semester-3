@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NeuroMesh Simulator &middot; CS2001 A1 Q1</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --surface-1:  #1a1a19;
+    --plane:      #0d0d0d;
+    --text-1:     #ffffff;
+    --text-2:     #c3c2b7;
+    --text-muted: #898781;
+    --grid-line:  #2c2c2a;
+    --border:     rgba(255,255,255,0.10);
+    --blue:       #3987e5;   /* occupied neuron */
+    --warning:    #fab219;   /* column tie / weight-changed flash */
+    --critical:   #e66767;   /* over prune threshold / parse error / removed */
+    --good:       #0ca30c;   /* just inserted / promoted-in flash */
+    --violet:     #9085e9;   /* selected synapse, ready to fuse */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--plane); color: var(--text-1);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  header .sub { color: var(--text-2); font-size: 13px; }
+  header button.linklike {
+    margin-left: auto; background: none; border: 1px solid var(--border);
+    color: var(--text-2); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px;
+  }
+  header button.linklike:hover { color: var(--text-1); border-color: var(--text-2); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 340px 1fr 320px;
+    gap: 1px; background: var(--border);
+    height: calc(100vh - 54px);
+  }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; height: auto; }
+    .pane { max-height: 60vh; }
+  }
+  .pane { background: var(--plane); overflow-y: auto; padding: 14px; }
+  .pane h2 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--text-muted); margin: 18px 0 8px; font-weight: 600;
+  }
+  .pane h2:first-child { margin-top: 0; }
+
+  fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px 12px; margin: 0 0 12px; }
+  fieldset:disabled { opacity: .45; }
+  legend { color: var(--text-2); font-size: 11px; padding: 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+  label { display: block; font-size: 12px; color: var(--text-2); margin: 6px 0 2px; }
+  input[type=number] {
+    width: 100%; background: var(--surface-1); border: 1px solid var(--border);
+    color: var(--text-1); border-radius: 6px; padding: 6px 8px; font-size: 13px;
+  }
+  textarea {
+    width: 100%; min-height: 220px; background: var(--surface-1); border: 1px solid var(--border);
+    color: var(--text-1); border-radius: 6px; padding: 8px; font-size: 12px; font-family: ui-monospace, monospace;
+    resize: vertical; line-height: 1.5;
+  }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+  button {
+    background: var(--blue); color: #fff; border: none; border-radius: 6px;
+    padding: 7px 10px; font-size: 12.5px; cursor: pointer; margin-top: 8px; font-weight: 600;
+  }
+  button:hover { filter: brightness(1.12); }
+  button:disabled { background: #3a3a38; color: var(--text-muted); cursor: not-allowed; filter: none; }
+  button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text-2); font-weight: 500; }
+  button.secondary:hover { color: var(--text-1); border-color: var(--text-2); }
+  .hint { color: var(--text-muted); font-size: 11px; margin-top: 4px; }
+  #parseError { color: var(--critical); font-size: 12px; margin-top: 8px; white-space: pre-wrap; }
+
+  #canvasWrap { overflow: auto; background:
+    radial-gradient(circle at 20% 10%, rgba(57,135,229,0.06), transparent 45%),
+    var(--plane);
+  }
+  svg#mesh { display: block; }
+
+  .neuron-empty { fill: none; stroke: var(--grid-line); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .neuron { fill: var(--blue); stroke: #0d0d0d; stroke-width: 2; cursor: pointer; }
+  .neuron.selected { stroke: #fff; stroke-width: 3; }
+  .neuron.over-threshold { stroke: var(--critical); stroke-width: 3; }
+  .neuron-label { fill: #fff; font-size: 10.5px; text-anchor: middle; pointer-events: none; font-weight: 600; }
+  .neuron-sub { fill: rgba(255,255,255,0.75); font-size: 8.5px; text-anchor: middle; pointer-events: none; }
+  .flash-insert { animation: flashGood 1200ms ease-out; }
+  .flash-change { animation: flashWarn 1000ms ease-out; }
+  @keyframes flashGood { 0% { stroke: var(--good); stroke-width: 6; } 100% { stroke: #0d0d0d; stroke-width: 2; } }
+  @keyframes flashWarn { 0% { stroke: var(--warning); stroke-width: 6; } 100% { stroke: #0d0d0d; stroke-width: 2; } }
+
+  .gridline { stroke: var(--grid-line); stroke-width: 1.5; }
+  .synapse { stroke: var(--text-2); stroke-width: 1.6; fill: none; opacity: .6; cursor: pointer; }
+  .synapse:hover { opacity: 1; stroke: var(--text-1); }
+  .synapse.selected { stroke: var(--violet); stroke-width: 3; opacity: 1; stroke-dasharray: 4 3; }
+  .colweight { fill: var(--text-2); font-size: 10.5px; text-anchor: middle; font-family: ui-monospace, monospace; }
+  .colweight.tiewarn { fill: var(--warning); font-weight: 700; }
+  .layerband { fill: var(--surface-1); stroke: var(--border); }
+  .layerlabel { fill: var(--text-1); font-size: 12px; font-weight: 700; }
+  .layermeta { fill: var(--text-muted); font-size: 10.5px; }
+  .ordernote { fill: var(--warning); font-size: 10px; font-style: italic; }
+
+  #inspector .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 3px 0; border-bottom: 1px dashed var(--border); }
+  #inspector .kv b { color: var(--text-2); font-weight: 500; }
+  #inspector .axonrow { font-size: 11.5px; color: var(--text-2); padding: 3px 0 3px 10px; border-left: 2px solid var(--grid-line); margin: 2px 0; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); margin: 5px 0; }
+  .swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+  .swatch.line { width: 20px; height: 0; border-top: 2px solid; border-radius: 0; }
+
+  #logList { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .logrow { padding: 4px 6px; border-radius: 5px; border-left: 3px solid var(--grid-line); background: rgba(255,255,255,0.02); }
+  .logrow.tag-insert   { border-color: var(--good); }
+  .logrow.tag-prune    { border-color: var(--critical); }
+  .logrow.tag-fuse     { border-color: var(--violet); }
+  .logrow.tag-merge    { border-color: var(--warning); }
+  .logrow.tag-column   { border-color: var(--text-muted); }
+  .logrow.tag-layer    { border-color: var(--blue); }
+  .logrow.tag-error    { border-color: var(--critical); color: var(--critical); }
+  .logrow.tag-setup    { border-color: var(--text-2); }
+
+  #notesModal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50;
+    align-items: center; justify-content: center; padding: 24px;
+  }
+  #notesModal .box {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+    max-width: 660px; max-height: 80vh; overflow-y: auto; padding: 20px 24px;
+  }
+  #notesModal h3 { margin-top: 0; }
+  #notesModal li { margin-bottom: 10px; font-size: 13px; color: var(--text-2); }
+  #notesModal li b { color: var(--text-1); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NeuroMesh Simulator</h1>
+  <div class="sub">CS2001 Data Structures &middot; Assignment 01 &middot; Question 01 &mdash; only 3 operations simulated, the rest is yours to design</div>
+  <button class="linklike" onclick="document.getElementById('notesModal').style.display='flex'">What this does / doesn't do</button>
+</header>
+
+<div class="layout">
+
+  <!-- ------------------------------------------------------------ input -->
+  <div class="pane" id="controls">
+    <h2>1 &middot; Starting mesh</h2>
+    <div class="hint" style="margin-bottom:8px">
+      Seed a mesh, then watch it change as you insert / prune / fuse below.
+      Re-rendering here always starts fresh from whatever is in the box.
+    </div>
+    <textarea id="structText" spellcheck="false"></textarea>
+    <button id="loadBtn" onclick="uiRender()">Load as starting mesh</button>
+    <div id="parseError"></div>
+    <div id="thresholdInfo" class="hint"></div>
+
+    <div class="row" style="margin-top:10px">
+      <div><label>Prune threshold</label><input type="number" id="pruneThreshInput" step="any"></div>
+      <div><label>Fusion threshold</label><input type="number" id="fusionThreshInput" step="any"></div>
+    </div>
+    <button id="applyThreshBtn" class="secondary" onclick="uiApplyThresholds()">Apply thresholds (no reload)</button>
+    <div class="hint">Auto-filled from line 1 when you load a Section 5.2 file. Editing these does not reset the mesh; click "Apply thresholds" or "Apply global rules now" to actually re-check every neuron/synapse against the new numbers.</div>
+
+    <h2>Random example</h2>
+    <div class="hint">Fills the box above with a random valid structure (uses the assignment's RNG for weights). Not a placement algorithm - just a random starting point to edit or load.</div>
+    <div class="row">
+      <div><label>N (3&ndash;6)</label><input type="number" id="rndN" min="3" max="6" value="4"></div>
+      <div><label>layers</label><input type="number" id="rndLayers" min="1" max="6" value="2"></div>
+    </div>
+    <div class="row">
+      <div><label>fill probability</label><input type="number" id="rndFill" min="0" max="1" step="0.05" value="0.6"></div>
+      <div><label>seed</label><input type="number" id="rndSeed" value="1"></div>
+    </div>
+    <button id="randomBtn" class="secondary" onclick="uiRandom()">Generate random example</button>
+
+    <h2>2 &middot; Simulate</h2>
+    <fieldset id="opInsert">
+      <legend>Insert neuron (5.1)</legend>
+      <div class="row">
+        <div><label>id</label><input type="number" id="insId" value="100"></div>
+        <div><label>weight</label><input type="number" id="insW" value="20" step="any"></div>
+      </div>
+      <button onclick="uiInsert()">Insert</button>
+      <div class="hint">Places it: lowest non-full layer &rarr; lowest-weight column with room, tie&rarr;leftmost &rarr; topmost empty row.</div>
+    </fieldset>
+
+    <fieldset id="opPrune">
+      <legend>Prune neuron (5.3)</legend>
+      <div class="row">
+        <div><label>id</label><input type="number" id="pruneId" value=""></div>
+      </div>
+      <button onclick="uiPrune()">Force prune</button>
+      <div class="hint">Removes its up/down/left/right neighbors, closes the gaps, halves its own weight - regardless of threshold, since this is a forced/manual prune. A neuron already over the prune threshold only gets pruned automatically via "Apply global rules now" or "Apply thresholds".</div>
+    </fieldset>
+
+    <fieldset id="opFuse">
+      <legend>Fuse a synapse (5.4)</legend>
+      <div class="hint">Click a line between two layers in the canvas to select it, then fuse it. (Synapse weights never change without <code>backwardPropagate</code>, which this tool doesn't implement - so fusion here is always manually triggered, never automatic.)</div>
+      <div id="selSynInfo" class="hint">No synapse selected.</div>
+      <button id="fuseBtn" onclick="uiFuseSelected()" disabled>Fuse selected synapse</button>
+    </fieldset>
+
+    <fieldset id="opRules">
+      <legend>Global rules (Section 7)</legend>
+      <div class="hint">Insert / Prune / Fuse leave the mesh exactly as that one operation produced it - nothing else runs automatically, so you can see the raw result first. When you're ready, check what the global rules would do:</div>
+      <button id="applyRulesBtn" class="secondary" onclick="uiApplyRules()">Apply global rules now</button>
+      <div class="hint">Runs <code>mergeColumns</code> (tie/order) &rarr; <code>mergeLayers</code> (equal adjacent totals) &rarr; <code>removeEmptyLayer</code>, in that priority, until nothing more is eligible. Watch the step log for what fired and why.</div>
+    </fieldset>
+  </div>
+
+  <!-- ------------------------------------------------------------- canvas -->
+  <div class="pane" id="canvasWrap" style="padding:0;">
+    <svg id="mesh" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <!-- ------------------------------------------------------------ side ---->
+  <div class="pane" id="side">
+    <h2>Inspector</h2>
+    <div id="inspector"><div class="hint">Click a neuron to see its id, weight, grid position, its four intra-layer pointers (up/down/left/right), and its outgoing synapse list (head_axon).</div></div>
+
+    <h2>Legend</h2>
+    <div class="legend-item"><span class="swatch" style="background:var(--blue)"></span> occupied neuron</div>
+    <div class="legend-item"><span class="swatch" style="background:transparent;border:1.5px dashed var(--grid-line)"></span> empty slot</div>
+    <div class="legend-item"><span class="swatch" style="border:3px solid var(--critical);background:transparent"></span> weight &gt; prune threshold</div>
+    <div class="legend-item"><span class="swatch" style="background:var(--good)"></span> flash: just inserted / promoted here</div>
+    <div class="legend-item"><span class="swatch" style="background:var(--warning)"></span> flash: weight changed (prune / fuse / merge)</div>
+    <div class="legend-item"><span class="swatch line" style="border-color:var(--text-2)"></span> synapse (Section 3 connectivity)</div>
+    <div class="legend-item"><span class="swatch line" style="border-color:var(--violet)"></span> synapse selected, ready to fuse</div>
+    <div class="legend-item"><span class="swatch line" style="border-color:var(--grid-line)"></span> intra-layer pointer (up/down/left/right)</div>
+    <div class="legend-item"><span class="swatch" style="background:var(--warning)"></span> column weight: tied or out of ascending order (Section 4) &mdash; resolves when you click "Apply global rules now"</div>
+
+    <h2>Step log <button class="secondary" style="margin:0;padding:2px 8px;font-size:11px" onclick="uiClearLog()">clear</button></h2>
+    <div id="logList"></div>
+  </div>
+
+</div>
+
+<div id="notesModal">
+  <div class="box">
+    <h3>What this does / doesn't do</h3>
+    <ul>
+      <li><b>Exactly three operations are simulated:</b> <code>insertNeuron</code> (5.1), <code>pruneNeuron</code> (5.3), and <code>mergeNeurons</code> / fusion (5.4). Nothing else in the assignment is implemented here - not <code>forwardPropagate</code>, not <code>backwardPropagate</code>, not search/print/export. Those are for you to design and write.</li>
+      <li><b>The global rules (Section 7) are deferred, not automatic.</b> Insert / Prune / Fuse each stop the instant their own operation is done, so you can see exactly what that operation alone produced. Click "Apply global rules now" whenever you want to check <code>mergeColumns</code> (5.5) &rarr; <code>mergeLayers</code> (5.6) &rarr; <code>removeEmptyLayer</code> (5.7), in that priority, run to a fixed point. They still never fire from their own trigger outside this button - they are always a consequence of a change you made, just on your schedule rather than instantly.</li>
+      <li><b>Fusion is always user-triggered here</b> (click a synapse, then fuse), never automatic from the threshold check: a synapse's weight only ever changes via <code>backwardPropagate</code>'s <code>+= error</code> (6.2), which isn't implemented, so every synapse stays at its initial 0 forever - promotion ties during fusion's chain reaction always resolve by the given left/right/up/down order.</li>
+      <li><b>Two things are derived automatically, not "solved":</b> the intra-layer up/down/left/right pointers are pure grid adjacency, and inter-layer synapses follow Section 3's fixed connectivity rule. Neither is a design decision - they're what make the mesh drawable at all.</li>
+      <li><b>Seeding a Section-5.2 file (like <code>mesh.txt</code>) runs the same placement rule as Insert</b>, since a flat <code>id weight</code> list has no positions in it. The explicit <code>N=</code>/<code>LAYER</code> format runs no algorithm at all - every position is exactly what you typed.</li>
+      <li><b>Column ties are shown, not auto-fixed</b> - the amber annotation just reports Section 4 as given; it resolves for real the moment you click "Apply global rules now".</li>
+    </ul>
+    <button onclick="document.getElementById('notesModal').style.display='none'">Close</button>
+  </div>
+</div>
+
+<script src="mesh.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
