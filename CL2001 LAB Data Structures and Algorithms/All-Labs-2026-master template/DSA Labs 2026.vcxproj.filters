@@ -1,0 +1,110 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Code">
+      <UniqueIdentifier>{ec4ae26e-7e74-4595-9551-e18b579a77a9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="tests\10_BSTTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\11_BSTRecursionTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\12_AVLTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\13_HeapTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\15_GraphTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\1_TemplateTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\2_ArrayTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\3_MultiDimArrayTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\4_LinkedListTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\5_LinkedListDeletionTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\6_DoublyCircularListTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\7_QueueTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\8_StackTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\9_BinaryTreeTest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\mytest.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="1_Template.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="2_Array.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="3_MultiDimArray.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="4_LinkedList.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="5_LinkedListDeletion.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="6_DoublyCircularList.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="7_Queue.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="8_Stack.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="9_BinaryTree.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="10_BST.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="11_BSTRecursion.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="12_AVL.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="13_Heap.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+    <ClInclude Include="15_Graph.h">
+      <Filter>Code</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
